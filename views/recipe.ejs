@@ -1,0 +1,84 @@
+<%- include('partials/head') %>
+<article class="container recipe">
+  <header class="recipe-head">
+    <img class="recipe-img" src="<%= meal.thumb %>" alt="<%= meal.name %>, finished dish" width="600" height="600" fetchpriority="high">
+    <div>
+      <h1><%= meal.name %></h1>
+      <ul class="facts">
+        <% if (meal.area) { %><li><a href="/cuisine/<%= meal.area.toLowerCase().replace(/[^a-z0-9]+/g, '-') %>"><%= meal.area %></a></li><% } %>
+        <% if (meal.category) { %><li><a href="/category/<%= meal.category.toLowerCase().replace(/[^a-z0-9]+/g, '-') %>"><%= meal.category %></a></li><% } %>
+        <li><%= meal.ingredients.length %> ingredients</li>
+        <li><%= meal.steps.length %> steps</li>
+      </ul>
+      <% if (meal.tags.length) { %><p class="tags"><% meal.tags.forEach(function (t) { %><span class="chip chip-static"><%= t %></span><% }) %></p><% } %>
+
+      <div class="actions">
+        <% if (currentUser) { %>
+          <form method="post" action="/cookbook/<%= meal.id %><%= fav ? '/delete' : '' %>" class="fav-form" data-fav="<%= meal.id %>" data-label>
+            <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+            <input type="hidden" name="returnTo" value="<%= canonical %>">
+            <button type="submit" class="btn" aria-pressed="<%= !!fav %>"><%= fav ? '♥ Saved to cookbook' : '♡ Save to cookbook' %></button>
+          </form>
+        <% } else { %>
+          <a class="btn" href="/login">Log in to save</a>
+        <% } %>
+        <% if (currentUser) { %>
+          <form method="post" action="/shopping/recipe/<%= meal.id %>" class="inline">
+            <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+            <input type="hidden" name="returnTo" value="<%= canonical %>">
+            <button type="submit" class="btn btn-ghost"><%= onList ? '✓ On shopping list' : '🛒 Add to shopping list' %></button>
+          </form>
+        <% } %>
+        <% if (meal.youtube) { %><a class="btn btn-ghost" href="<%= meal.youtube %>" target="_blank" rel="noopener">Watch video<span class="sr-only"> (opens YouTube in a new tab)</span></a><% } %>
+        <button type="button" class="btn btn-ghost" data-print hidden>Print</button>
+      </div>
+
+      <% if (fav) { %>
+        <form method="post" action="/cookbook/<%= meal.id %>/notes" class="notes-form">
+          <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+          <input type="hidden" name="returnTo" value="<%= canonical %>">
+          <fieldset class="rating">
+            <legend>Your rating</legend>
+            <div class="stars-input">
+            <% for (var s = 5; s >= 1; s--) { %>
+              <input type="radio" id="r<%= s %>" name="rating" value="<%= s %>" <%= fav.rating === s ? 'checked' : '' %>>
+              <label for="r<%= s %>" title="<%= s %> star<%= s > 1 ? 's' : '' %>"><span class="sr-only"><%= s %> star<%= s > 1 ? 's' : '' %></span>★</label>
+            <% } %>
+            </div>
+          </fieldset>
+          <label for="note">Your cooking notes</label>
+          <textarea id="note" name="note" rows="3" maxlength="1000" placeholder="e.g. Used half the chilli, kids loved it"><%= fav.note %></textarea>
+          <button type="submit" class="btn btn-small">Save notes</button>
+        </form>
+      <% } %>
+    </div>
+  </header>
+
+  <div class="recipe-body">
+    <section aria-labelledby="ing-h" class="ingredients">
+      <h2 id="ing-h">Ingredients</h2>
+      <ul class="checklist">
+        <% meal.ingredients.forEach(function (i, n) { %>
+          <li><label><input type="checkbox"> <span><strong><%= i.measure %></strong> <%= i.name %></span></label></li>
+        <% }) %>
+      </ul>
+    </section>
+    <section aria-labelledby="method-h" class="method">
+      <h2 id="method-h">Method</h2>
+      <ol class="steps">
+        <% meal.steps.forEach(function (s) { %><li><%= s %></li><% }) %>
+      </ol>
+      <% if (meal.source) { %><p class="muted">Original source: <a href="<%= meal.source %>" rel="noopener nofollow" target="_blank"><%= meal.source.replace(/^https?:\/\/(www\.)?/, '').split('/')[0] %></a></p><% } %>
+    </section>
+  </div>
+
+  <% if (related.length) { %>
+  <section aria-labelledby="rel-h">
+    <h2 id="rel-h">More <%= meal.category.toLowerCase() %> recipes</h2>
+    <div class="grid">
+      <% related.forEach(function (m) { %><%- include('partials/card', { m: m, returnTo: canonical }) %><% }) %>
+    </div>
+  </section>
+  <% } %>
+</article>
+<%- include('partials/foot') %>

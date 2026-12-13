@@ -1,0 +1,19 @@
+<%- include('partials/head') %>
+<div class="container">
+  <header class="page-head">
+    <h1><%= heading %></h1>
+    <% if (locals.intro) { %><p class="lead"><%= intro %></p><% } %>
+    <% if (typeof q !== 'undefined') { %><%- include('partials/search') %><% } %>
+  </header>
+  <% if (results.length) { %>
+    <div class="grid">
+      <% results.forEach(function (m) { %><%- include('partials/card', { m: m, returnTo: path + (locals.q ? '?q=' + encodeURIComponent(q) + '&by=' + by : '') }) %><% }) %>
+    </div>
+  <% } else if (locals.q) { %>
+    <div class="empty">
+      <p>No recipes found for “<%= q %>”.</p>
+      <p>Try a different word, switch to <a href="/search?q=<%= encodeURIComponent(q) %>&by=<%= by === 'name' ? 'ingredient' : 'name' %>">searching by <%= by === 'name' ? 'ingredient' : 'dish name' %></a>, or <a href="/random">get a random recipe</a>.</p>
+    </div>
+  <% } %>
+</div>
+<%- include('partials/foot') %>

@@ -1,0 +1,10 @@
+<form class="search" action="/search" method="get" role="search">
+  <label for="q" class="sr-only">Search recipes</label>
+  <input id="q" name="q" type="search" placeholder="Try “pasta”, “curry” or “chicken”…" value="<%= locals.q || '' %>" maxlength="60" required autocomplete="off">
+  <fieldset class="search-by">
+    <legend class="sr-only">Search by</legend>
+    <label><input type="radio" name="by" value="name" <%= (locals.by || 'name') === 'name' ? 'checked' : '' %>> Dish name</label>
+    <label><input type="radio" name="by" value="ingredient" <%= locals.by === 'ingredient' ? 'checked' : '' %>> Ingredient</label>
+  </fieldset>
+  <button type="submit" class="btn">Search</button>
+</form>
