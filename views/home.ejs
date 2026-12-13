@@ -1,0 +1,68 @@
+<%- include('partials/head') %>
+<section class="hero">
+  <div class="container hero-inner">
+    <h1>Find something delicious to cook tonight</h1>
+    <p class="lead">Search hundreds of recipes from cuisines around the world, then save your favourites, rate them and keep your own cooking notes.</p>
+    <%- include('partials/search') %>
+    <% if (recent.length) { %>
+      <p class="recent">Recent searches:
+        <% recent.forEach(function (r) { %><a class="chip" href="/search?q=<%= encodeURIComponent(r.term) %>"><%= r.term %></a><% }) %>
+      </p>
+    <% } %>
+  </div>
+</section>
+
+<div class="container">
+  <% if (featured) { %>
+  <section class="featured" id="featured" aria-labelledby="featured-h" data-featured>
+    <img src="<%= featured.thumb %>/medium" alt="<%= featured.name %>" width="250" height="250" data-f-img>
+    <div>
+      <p class="eyebrow" id="featured-h">Recipe of the moment</p>
+      <h2><a href="/recipe/<%= featured.id %>/<%= featured.slug %>" data-f-link><%= featured.name %></a></h2>
+      <p class="muted" data-f-meta><%= [featured.area, featured.category].filter(Boolean).join(' · ') %> · <%= featured.ingredients.length %> ingredients</p>
+      <a class="btn" href="/recipe/<%= featured.id %>/<%= featured.slug %>" data-f-view>View recipe</a>
+      <a class="btn btn-ghost" href="/#featured" data-f-shuffle>Another one</a>
+      <p class="sr-only" aria-live="polite" data-f-status></p>
+    </div>
+  </section>
+  <% } %>
+
+  <% if (popular.length) { %>
+  <section aria-labelledby="pop-h">
+    <h2 id="pop-h">Most saved by our cooks</h2>
+    <div class="grid">
+      <% popular.forEach(function (p) { %>
+        <%- include('partials/card', { m: { id: p.meal_id, name: p.meal_name, slug: p.meal_name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''), thumb: p.meal_thumb, area: p.area, category: p.category } }) %>
+      <% }) %>
+    </div>
+  </section>
+  <% } %>
+
+  <section aria-labelledby="cat-h">
+    <h2 id="cat-h">Browse by category</h2>
+    <ul class="cat-grid">
+      <% categories.forEach(function (c) { %>
+        <li><a href="/category/<%= c.slug %>" class="cat"><img src="<%= c.thumb %>" alt="" width="120" height="75" loading="lazy"><span><%= c.name %></span></a></li>
+      <% }) %>
+    </ul>
+  </section>
+
+  <section aria-labelledby="area-h">
+    <h2 id="area-h">Browse by cuisine</h2>
+    <% var top = ['British','Italian','Indian','Chinese','Mexican','French','Japanese','Thai','Greek','Spanish','American','Turkish','Moroccan','Vietnamese','Jamaican','Malaysian','Canadian','Irish','Russian','Polish','Egyptian','Filipino','Dutch','Croatian'].filter(function (a) { return areas.indexOf(a) !== -1; }); %>
+    <ul class="chips">
+      <% top.forEach(function (a) { %>
+        <li><a class="chip" href="/cuisine/<%= a.toLowerCase().replace(/[^a-z0-9]+/g, '-') %>"><%= a %></a></li>
+      <% }) %>
+    </ul>
+    <details class="more-areas">
+      <summary>Show all <%= areas.length %> cuisines</summary>
+      <ul class="chips">
+        <% areas.forEach(function (a) { %>
+          <li><a class="chip" href="/cuisine/<%= a.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') %>"><%= a %></a></li>
+        <% }) %>
+      </ul>
+    </details>
+  </section>
+</div>
+<%- include('partials/foot') %>

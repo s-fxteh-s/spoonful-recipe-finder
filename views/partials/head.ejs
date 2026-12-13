@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title %></title>
+  <meta name="description" content="<%= locals.description || 'Find, save and rate recipes from around the world.' %>">
+  <% if (locals.noindex) { %><meta name="robots" content="noindex, follow"><% } else { %><meta name="robots" content="index, follow"><% } %>
+  <% if (locals.canonical) { %><link rel="canonical" href="<%= siteUrl + canonical %>"><% } %>
+  <meta name="theme-color" content="#c2410c">
+  <!-- Open Graph / social sharing -->
+  <meta property="og:site_name" content="Spoonful">
+  <meta property="og:type" content="<%= locals.ogType || 'website' %>">
+  <meta property="og:title" content="<%= title %>">
+  <meta property="og:description" content="<%= locals.description || '' %>">
+  <% if (locals.canonical) { %><meta property="og:url" content="<%= siteUrl + canonical %>"><% } %>
+  <meta property="og:image" content="<%= locals.ogImage || (locals.siteUrl || '') + '/img/og-default.svg' %>">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/style.css">
+  <script src="/js/app.js" defer></script>
+  <%- locals.jsonLd ? `<script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, '\\u003c')}</script>` : '' %>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="site-header">
+  <div class="container header-inner">
+    <a href="/" class="logo" aria-label="Spoonful home">
+      <svg aria-hidden="true" width="28" height="28" viewBox="0 0 32 32"><ellipse cx="16" cy="10" rx="7" ry="8" fill="currentColor"/><rect x="14.5" y="16" width="3" height="14" rx="1.5" fill="currentColor"/></svg>
+      <span>Spoonful</span>
+    </a>
+    <button class="nav-toggle" aria-expanded="false" aria-controls="site-nav">
+      <span class="sr-only">Menu</span><span class="bar" aria-hidden="true"></span>
+    </button>
+    <nav id="site-nav" class="site-nav" aria-label="Main">
+      <ul>
+        <li><a href="/" <%- locals.path === '/' ? 'aria-current="page"' : '' %>>Discover</a></li>
+        <li><a href="/random">Surprise me</a></li>
+        <li><a href="/about" <%- locals.path === '/about' ? 'aria-current="page"' : '' %>>About</a></li>
+        <% if (locals.currentUser) { %>
+          <li><a href="/cookbook" <%- locals.path === '/cookbook' ? 'aria-current="page"' : '' %>>My cookbook</a></li>
+          <li><a href="/shopping" <%- locals.path === '/shopping' ? 'aria-current="page"' : '' %>>Shopping list<% if (locals.shoppingCount) { %> <span class="badge" data-shop-badge><%= shoppingCount %><span class="sr-only"> items</span></span><% } %></a></li>
+          <li>
+            <form action="/logout" method="post" class="inline">
+              <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+              <button type="submit" class="link-btn">Log out <span class="muted">(<%= currentUser.username %>)</span></button>
+            </form>
+          </li>
+        <% } else { %>
+          <li><a href="/login">Log in</a></li>
+          <li><a href="/register" class="btn btn-small">Sign up</a></li>
+        <% } %>
+      </ul>
+    </nav>
+  </div>
+</header>
+<% if (locals.flash) { %>
+  <div class="container"><p class="flash flash-<%= flash.type %>" role="status"><%= flash.message %></p></div>
+<% } %>
+<main id="main" tabindex="-1">
+<% if (locals.crumbs) { %>
+  <nav class="container breadcrumbs" aria-label="Breadcrumb">
+    <ol>
+      <% crumbs.forEach(function (c) { %>
+        <li><% if (c.href) { %><a href="<%= c.href %>"><%= c.label %></a><% } else { %><span aria-current="page"><%= c.label %></span><% } %></li>
+      <% }) %>
+    </ol>
+  </nav>
+<% } %>

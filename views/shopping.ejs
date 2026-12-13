@@ -1,0 +1,50 @@
+<%- include('partials/head') %>
+<div class="container">
+  <header class="page-head">
+    <h1>Shopping list</h1>
+    <% if (total) { %>
+      <p class="lead"><span data-shop-left><%= total - done %></span> of <%= total %> items still to buy</p>
+      <progress max="<%= total %>" value="<%= done %>" data-shop-progress aria-label="Items bought"></progress>
+    <% } %>
+  </header>
+  <% if (groups.length) { %>
+    <div class="shop-grid">
+      <% groups.forEach(function (g) { %>
+        <section class="panel shop-group" aria-labelledby="g<%= g.mealId %>">
+          <div class="shop-head">
+            <h2 class="h3" id="g<%= g.mealId %>"><a href="/recipe/<%= g.mealId %>"><%= g.mealName %></a></h2>
+            <form method="post" action="/shopping/recipe/<%= g.mealId %>/delete">
+              <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+              <button class="link-btn">Remove<span class="sr-only"> <%= g.mealName %> from list</span></button>
+            </form>
+          </div>
+          <ul class="checklist">
+            <% g.items.forEach(function (it) { %>
+              <li>
+                <form method="post" action="/shopping/item/<%= it.id %>/toggle" class="shop-item" data-toggle>
+                  <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+                  <button type="submit" role="checkbox" aria-checked="<%= !!it.checked %>" class="shop-check">
+                    <span class="box" aria-hidden="true"></span>
+                    <span class="txt"><strong><%= it.measure %></strong> <%= it.ingredient %></span>
+                  </button>
+                </form>
+              </li>
+            <% }) %>
+          </ul>
+        </section>
+      <% }) %>
+    </div>
+    <div class="actions">
+      <form method="post" action="/shopping/clear-checked"><input type="hidden" name="_csrf" value="<%= csrfToken() %>"><button class="btn btn-ghost btn-small">Remove ticked items</button></form>
+      <form method="post" action="/shopping/clear"><input type="hidden" name="_csrf" value="<%= csrfToken() %>"><button class="btn btn-ghost btn-small">Clear whole list</button></form>
+      <button type="button" class="btn btn-small" data-print hidden>Print list</button>
+    </div>
+  <% } else { %>
+    <div class="empty">
+      <p>Your shopping list is empty.</p>
+      <p>Open any recipe and choose <strong>Add to shopping list</strong> to collect its ingredients here.</p>
+      <p><a class="btn" href="/cookbook">Go to my cookbook</a></p>
+    </div>
+  <% } %>
+</div>
+<%- include('partials/foot') %>

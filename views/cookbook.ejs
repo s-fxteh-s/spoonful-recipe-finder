@@ -1,0 +1,70 @@
+<%- include('partials/head') %>
+<div class="container">
+  <header class="page-head">
+    <h1><%= currentUser.username %>’s cookbook</h1>
+    <dl class="stats">
+      <div><dt>Saved recipes</dt><dd><%= stats.total %></dd></div>
+      <div><dt>Cuisines</dt><dd><%= stats.cuisines %></dd></div>
+      <div><dt>Average rating</dt><dd><%= stats.avgRating ? stats.avgRating + ' ★' : '–' %></dd></div>
+    </dl>
+  </header>
+
+  <% if (items.length) { %>
+    <form method="get" class="sort">
+      <label for="sort">Sort by</label>
+      <select id="sort" name="sort" data-autosubmit>
+        <option value="recent" <%= sort === 'recent' ? 'selected' : '' %>>Recently saved</option>
+        <option value="name" <%= sort === 'name' ? 'selected' : '' %>>Name (A–Z)</option>
+        <option value="rating" <%= sort === 'rating' ? 'selected' : '' %>>My rating</option>
+      </select>
+      <noscript><button class="btn btn-small">Apply</button></noscript>
+    </form>
+    <ul class="fav-list">
+      <% items.forEach(function (f) { var slug = f.meal_name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''); %>
+        <li class="fav-item">
+          <img src="<%= f.meal_thumb %>/small" alt="" width="96" height="96" loading="lazy">
+          <div class="fav-body">
+            <h2 class="h3"><a href="/recipe/<%= f.meal_id %>/<%= slug %>"><%= f.meal_name %></a></h2>
+            <p class="muted"><%= [f.area, f.category].filter(Boolean).join(' · ') %> · saved <time datetime="<%= f.created_at.replace(' ', 'T') %>Z"><%= f.created_at.slice(0, 10) %></time></p>
+            <p><% if (f.rating) { %><span class="stars" role="img" aria-label="<%= f.rating %> out of 5 stars"><%= '★'.repeat(f.rating) + '☆'.repeat(5 - f.rating) %></span><% } else { %><span class="muted">Not rated yet – <a href="/recipe/<%= f.meal_id %>/<%= slug %>#note">add a rating</a></span><% } %></p>
+            <% if (f.note) { %><p class="note">“<%= f.note %>”</p><% } %>
+          </div>
+          <form method="post" action="/cookbook/<%= f.meal_id %>/delete">
+            <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+            <button class="btn btn-ghost btn-small" type="submit">Remove<span class="sr-only"> <%= f.meal_name %></span></button>
+          </form>
+        </li>
+      <% }) %>
+    </ul>
+  <% } else { %>
+    <div class="empty">
+      <p>Your cookbook is empty.</p>
+      <p><a class="btn" href="/">Discover recipes</a> and tap the heart to save them here.</p>
+    </div>
+  <% } %>
+
+  <div class="two-col">
+    <section aria-labelledby="hist-h" class="panel">
+      <h2 id="hist-h" class="h3">Recent searches</h2>
+      <% if (recent.length) { %>
+        <ul class="chips"><% recent.forEach(function (r) { %><li><a class="chip" href="/search?q=<%= encodeURIComponent(r.term) %>"><%= r.term %></a></li><% }) %></ul>
+        <form method="post" action="/history/clear"><input type="hidden" name="_csrf" value="<%= csrfToken() %>"><button class="link-btn">Clear history</button></form>
+      <% } else { %><p class="muted">No searches yet.</p><% } %>
+    </section>
+    <section aria-labelledby="account" class="panel">
+      <h2 id="account" class="h3">Account</h2>
+      <p class="muted"><%= currentUser.email %> · member since <%= currentUser.created_at.slice(0, 10) %></p>
+      <details>
+        <summary>Delete my account</summary>
+        <form method="post" action="/account/delete" class="stack">
+          <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+          <p>This permanently deletes your account, saved recipes and search history.</p>
+          <label for="del-pw">Confirm with your password</label>
+          <input id="del-pw" name="password" type="password" required autocomplete="current-password">
+          <button class="btn btn-danger btn-small">Delete account</button>
+        </form>
+      </details>
+    </section>
+  </div>
+</div>
+<%- include('partials/foot') %>

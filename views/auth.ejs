@@ -1,0 +1,36 @@
+<%- include('partials/head') %>
+<div class="container narrow">
+  <div class="panel auth">
+    <h1><%= mode === 'login' ? 'Welcome back' : 'Create your cookbook' %></h1>
+    <p class="muted"><%= mode === 'login' ? 'Log in to see your saved recipes.' : 'Free account. Save recipes, rate them and keep notes.' %></p>
+    <% if (errors.length) { %>
+      <div class="flash flash-error" role="alert" id="form-errors">
+        <ul><% errors.forEach(function (e) { %><li><%= e %></li><% }) %></ul>
+      </div>
+    <% } %>
+    <form method="post" action="/<%= mode %>" class="stack" novalidate <%- errors.length ? 'aria-describedby="form-errors"' : '' %>>
+      <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+      <% if (mode === 'login') { %>
+        <label for="login">Username or email</label>
+        <input id="login" name="login" required autocomplete="username" value="<%= values.login || '' %>" autofocus>
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" required autocomplete="current-password">
+      <% } else { %>
+        <label for="username">Username</label>
+        <input id="username" name="username" required minlength="3" maxlength="30" pattern="[A-Za-z0-9_]{3,30}" autocomplete="username" value="<%= values.username || '' %>" aria-describedby="u-hint">
+        <small id="u-hint" class="hint">3–30 letters, numbers or underscores</small>
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" required autocomplete="email" value="<%= values.email || '' %>">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" required minlength="8" maxlength="72" autocomplete="new-password" aria-describedby="p-hint">
+        <small id="p-hint" class="hint">At least 8 characters, including a letter and a number</small>
+        <label for="confirm">Confirm password</label>
+        <input id="confirm" name="confirm" type="password" required autocomplete="new-password">
+      <% } %>
+      <button type="submit" class="btn btn-block"><%= mode === 'login' ? 'Log in' : 'Create account' %></button>
+    </form>
+    <p class="center"><%= mode === 'login' ? 'New here?' : 'Already have an account?' %>
+      <a href="/<%= mode === 'login' ? 'register' : 'login' %>"><%= mode === 'login' ? 'Create an account' : 'Log in' %></a></p>
+  </div>
+</div>
+<%- include('partials/foot') %>
