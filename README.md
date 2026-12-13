@@ -1,5 +1,7 @@
 # Spoonful – Recipe Finder
 
+**Live demo:** https://spoonful-recipe-finder.onrender.com (free tier – first load can take ~30 s)
+
 Web application for the UFCE4W-30-2 *Web Development and User Experience* coursework.
 
 **Stack:** Node.js 22 · Express 4 · EJS (server-side rendering) · SQLite (`node:sqlite`) · TheMealDB REST API
