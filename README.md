@@ -27,6 +27,13 @@ npm test
 bcrypt hashing, login/sessions, access control, favourites, XSS escaping, the shopping list
 (including an IDOR attempt) and cascade deletion. Requires internet access for TheMealDB.
 
+```
+npm run test:browser
+```
+
+Opens the site in Google Chrome and checks registration, saving, rating, the shopping list and
+that no page scrolls sideways on phone, tablet and desktop. It needs Chrome installed.
+
 ## Deploy (Render.com)
 
 The repo contains `render.yaml`. On render.com choose **New → Blueprint**, select this
@@ -42,6 +49,7 @@ src/mealdb.js          back-end client for TheMealDB (timeout, caching, normalis
 src/middleware.js      current user, flash messages, CSRF protection, auth guard
 src/routes/            pages, auth, cookbook (favourites), shopping, seo (robots.txt, sitemap.xml)
 test/                  integration tests
+scripts/               browser test (Puppeteer)
 views/                 EJS templates (partials for head/footer/cards/search)
 public/                CSS (mobile-first), progressive-enhancement JS, images
 ```
