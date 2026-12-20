@@ -17,8 +17,8 @@
   <meta property="og:image" content="<%= locals.ogImage || (locals.siteUrl || '') + '/img/og-default.svg' %>">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="<%= asset('/css/style.css') %>">
-  <script src="<%= asset('/js/app.js') %>" defer></script>
+  <link rel="stylesheet" href="/css/style.css">
+  <script src="/js/app.js" defer></script>
   <%- locals.jsonLd ? `<script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, '\\u003c')}</script>` : '' %>
 </head>
 <body>

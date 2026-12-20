@@ -1,40 +1,65 @@
-'use strict';
-/**
- * Persistent express-session store backed by the SQLite "sessions" table.
- * Sessions survive server restarts and expired rows are pruned periodically.
- */
+// Saves sessions in the "sessions" table, so users stay logged in if the server restarts.
+// express-session calls these methods itself: get, set, destroy and touch.
+// Each one reports back with callback(error, result).
 const session = require('express-session');
 const { db } = require('./db');
 
+const FIFTEEN_MINUTES = 15 * 60 * 1000;
+
+function getExpiry(sessionData) {
+  return new Date(sessionData.cookie.expires).getTime();
+}
+
 class SQLiteStore extends session.Store {
-  constructor({ pruneIntervalMs = 15 * 60 * 1000 } = {}) {
+  constructor() {
     super();
-    this.getStmt = db.prepare('SELECT sess FROM sessions WHERE sid = ? AND expires > ?');
-    this.setStmt = db.prepare(`INSERT INTO sessions (sid, sess, expires) VALUES (?, ?, ?)
-      ON CONFLICT(sid) DO UPDATE SET sess = excluded.sess, expires = excluded.expires`);
-    this.delStmt = db.prepare('DELETE FROM sessions WHERE sid = ?');
-    this.touchStmt = db.prepare('UPDATE sessions SET expires = ? WHERE sid = ?');
-    this.pruneStmt = db.prepare('DELETE FROM sessions WHERE expires <= ?');
-    this.timer = setInterval(() => this.pruneStmt.run(Date.now()), pruneIntervalMs);
-    this.timer.unref();
+    const timer = setInterval(() => this.deleteExpired(), FIFTEEN_MINUTES);
+    timer.unref(); // the timer should not keep the program running by itself
   }
-  static expiry(sess) {
-    return sess?.cookie?.expires ? new Date(sess.cookie.expires).getTime() : Date.now() + 86400000;
-  }
-  get(sid, cb) {
+
+  // Load a session
+  get(sid, callback) {
     try {
-      const row = this.getStmt.get(sid, Date.now());
-      cb(null, row ? JSON.parse(row.sess) : null);
-    } catch (e) { cb(e); }
+      const row = db.prepare('SELECT sess FROM sessions WHERE sid = ? AND expires > ?').get(sid, Date.now());
+      callback(null, row ? JSON.parse(row.sess) : null);
+    } catch (err) {
+      callback(err);
+    }
   }
-  set(sid, sess, cb) {
-    try { this.setStmt.run(sid, JSON.stringify(sess), SQLiteStore.expiry(sess)); cb?.(null); } catch (e) { cb?.(e); }
+
+  // Save a session
+  set(sid, sessionData, callback) {
+    try {
+      const query = db.prepare('INSERT OR REPLACE INTO sessions (sid, sess, expires) VALUES (?, ?, ?)');
+      query.run(sid, JSON.stringify(sessionData), getExpiry(sessionData));
+      callback(null);
+    } catch (err) {
+      callback(err);
+    }
   }
-  destroy(sid, cb) {
-    try { this.delStmt.run(sid); cb?.(null); } catch (e) { cb?.(e); }
+
+  // Delete a session (used at logout)
+  destroy(sid, callback) {
+    try {
+      db.prepare('DELETE FROM sessions WHERE sid = ?').run(sid);
+      callback(null);
+    } catch (err) {
+      callback(err);
+    }
   }
-  touch(sid, sess, cb) {
-    try { this.touchStmt.run(SQLiteStore.expiry(sess), sid); cb?.(null); } catch (e) { cb?.(e); }
+
+  // The user is still active, so move the expiry date forward
+  touch(sid, sessionData, callback) {
+    try {
+      db.prepare('UPDATE sessions SET expires = ? WHERE sid = ?').run(getExpiry(sessionData), sid);
+      callback(null);
+    } catch (err) {
+      callback(err);
+    }
+  }
+
+  deleteExpired() {
+    db.prepare('DELETE FROM sessions WHERE expires <= ?').run(Date.now());
   }
 }
 

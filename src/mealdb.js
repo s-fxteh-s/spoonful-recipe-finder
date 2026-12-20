@@ -1,113 +1,172 @@
-'use strict';
-/**
- * Server-side client for TheMealDB (https://www.themealdb.com/api.php).
- * The browser never calls the API directly: the back-end fetches, validates,
- * normalises and caches the data in SQLite, then renders HTML.
- */
+// Gets recipes from TheMealDB (https://www.themealdb.com/api.php).
+// Only the server calls the API. The browser never contacts it for data.
 const { cache } = require('./db');
 
-const BASE = process.env.MEALDB_BASE || 'https://www.themealdb.com/api/json/v1/1';
-const DAY = 24 * 60 * 60 * 1000;
-const TIMEOUT_MS = 8000;
+const API_URL = 'https://www.themealdb.com/api/json/v1/1';
+const ONE_DAY = 24 * 60 * 60 * 1000;
+const ONE_WEEK = 7 * ONE_DAY;
+const TIMEOUT = 8000; // stop waiting after 8 seconds
 
-class ApiError extends Error {
-  constructor(message, status = 502) { super(message); this.status = status; }
-}
-
-async function request(endpoint, params = {}, { cacheKey, maxAge = DAY } = {}) {
+// Sends a request to the API, for example callApi('search.php?s=cake').
+// If a cacheKey is given, the answer is saved and reused until it is older than maxAge.
+async function callApi(path, cacheKey, maxAge) {
   if (cacheKey) {
-    const hit = cache.get(cacheKey, maxAge);
-    if (hit) return hit;
+    const saved = cache.get(cacheKey, maxAge);
+    if (saved) return saved;
   }
-  const url = new URL(`${BASE}/${endpoint}`);
-  for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
 
-  let data;
   try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS), headers: { Accept: 'application/json' } });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    data = await res.json();
+    const response = await fetch(`${API_URL}/${path}`, { signal: AbortSignal.timeout(TIMEOUT) });
+    if (!response.ok) {
+      throw new Error(`The API returned status ${response.status}`);
+    }
+    const data = await response.json();
+    if (cacheKey) cache.set(cacheKey, data);
+    return data;
   } catch (err) {
-    // Timeout, network failure, HTTP error or invalid JSON: use a stale cached copy if we have one
-    const stale = cacheKey && cache.get(cacheKey, Infinity);
-    if (stale) return stale;
-    throw new ApiError('The recipe service is not responding right now. Please try again shortly.', 503);
+    // The API is down or too slow: an old saved copy is better than an error page
+    if (cacheKey) {
+      const oldCopy = cache.get(cacheKey, Infinity);
+      if (oldCopy) return oldCopy;
+    }
+    const error = new Error('The recipe service is not responding right now. Please try again shortly.');
+    error.status = 503;
+    error.showToUser = true; // the error page may show this message
+    throw error;
   }
-  if (cacheKey) cache.set(cacheKey, data);
-  return data;
 }
 
-const slugify = (s = '') =>
-  s.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+// Makes a name safe to use in a URL: "Crème Brûlée" becomes "creme-brulee"
+function slugify(text) {
+  return text
+    .toLowerCase()
+    .normalize('NFKD')                 // splits é into e + accent
+    .replace(/[\u0300-\u036f]/g, '')   // removes the accents
+    .replace(/[^a-z0-9]+/g, '-')       // everything else becomes a dash
+    .replace(/^-|-$/g, '');            // no dash at the start or end
+}
 
-/** Convert TheMealDB's flat structure into a clean object. */
-function normalise(m) {
-  if (!m) return null;
+// The API stores ingredients in 20 separate fields (strIngredient1 to strIngredient20)
+function getIngredients(apiMeal) {
   const ingredients = [];
   for (let i = 1; i <= 20; i++) {
-    const name = (m[`strIngredient${i}`] || '').trim();
-    if (name) ingredients.push({ name, measure: (m[`strMeasure${i}`] || '').trim() });
+    const name = (apiMeal['strIngredient' + i] || '').trim();
+    const measure = (apiMeal['strMeasure' + i] || '').trim();
+    if (name) {
+      ingredients.push({ name, measure });
+    }
   }
-  const steps = (m.strInstructions || '')
-    .split(/\r?\n+/)
-    .map((s) => s.replace(/^\s*(step\s*)?\d+[.):]?\s*/i, '').trim())
-    .filter((s) => s.length > 2);
+  return ingredients;
+}
+
+// The API gives the instructions as one long text, so split it into steps
+function getSteps(apiMeal) {
+  const steps = [];
+  const lines = (apiMeal.strInstructions || '').split(/\r?\n/);
+  for (const line of lines) {
+    // Remove numbers such as "1." or "STEP 1" because the page adds its own numbers
+    const step = line.replace(/^\s*(step\s*)?\d+[.):]?\s*/i, '').trim();
+    if (step.length > 2) {
+      steps.push(step);
+    }
+  }
+  return steps;
+}
+
+function getTags(apiMeal) {
+  if (!apiMeal.strTags) return [];
+  return apiMeal.strTags.split(',').map((tag) => tag.trim()).filter((tag) => tag !== '');
+}
+
+// Short version of a recipe, used on the recipe cards
+function toCard(apiMeal) {
   return {
-    id: m.idMeal,
-    name: m.strMeal,
-    slug: slugify(m.strMeal),
-    category: m.strCategory || null,
-    area: m.strArea || null,
-    thumb: m.strMealThumb || null,
-    tags: (m.strTags || '').split(',').map((t) => t.trim()).filter(Boolean),
-    youtube: m.strYoutube || null,
-    source: m.strSource || null,
-    ingredients,
-    steps,
+    id: apiMeal.idMeal,
+    name: apiMeal.strMeal,
+    slug: slugify(apiMeal.strMeal),
+    thumb: apiMeal.strMealThumb || null,
+    category: apiMeal.strCategory || null,
+    area: apiMeal.strArea || null,
   };
 }
 
-const summary = (m) => ({ id: m.idMeal, name: m.strMeal, slug: slugify(m.strMeal), thumb: m.strMealThumb,
-  category: m.strCategory || null, area: m.strArea || null });
+// Full version of a recipe, used on the recipe page
+function toRecipe(apiMeal) {
+  const recipe = toCard(apiMeal);
+  recipe.tags = getTags(apiMeal);
+  recipe.youtube = apiMeal.strYoutube || null;
+  recipe.source = apiMeal.strSource || null;
+  recipe.ingredients = getIngredients(apiMeal);
+  recipe.steps = getSteps(apiMeal);
+  return recipe;
+}
 
-module.exports = {
-  ApiError,
-  slugify,
-  async search(term) {
-    const data = await request('search.php', { s: term }, { cacheKey: `search:${term.toLowerCase()}`, maxAge: DAY });
-    return (data.meals || []).map(summary);
-  },
-  async lookup(id) {
-    if (!/^\d{1,8}$/.test(String(id))) return null;
-    const data = await request('lookup.php', { i: id }, { cacheKey: `lookup:${id}`, maxAge: 7 * DAY });
-    return normalise(data.meals?.[0]);
-  },
-  async random() {
-    const data = await request('random.php');
-    return normalise(data.meals?.[0]);
-  },
-  async categories() {
-    const data = await request('categories.php', {}, { cacheKey: 'categories', maxAge: 7 * DAY });
-    return (data.categories || []).map((c) => ({
-      name: c.strCategory, slug: slugify(c.strCategory), thumb: c.strCategoryThumb,
-      description: (c.strCategoryDescription || '').split(/(?<=\.)\s/)[0],
-    }));
-  },
-  async areas() {
-    const data = await request('list.php', { a: 'list' }, { cacheKey: 'areas', maxAge: 7 * DAY });
-    return (data.meals || []).map((a) => a.strArea).filter((a) => a && a !== 'Unknown');
-  },
-  async byCategory(name) {
-    const data = await request('filter.php', { c: name }, { cacheKey: `cat:${name.toLowerCase()}`, maxAge: DAY });
-    return (data.meals || []).map((m) => ({ ...summary(m), category: name }));
-  },
-  async byArea(name) {
-    const data = await request('filter.php', { a: name }, { cacheKey: `area:${name.toLowerCase()}`, maxAge: DAY });
-    return (data.meals || []).map((m) => ({ ...summary(m), area: name }));
-  },
-  async byIngredient(name) {
-    const key = name.toLowerCase().replace(/\s+/g, '_');
-    const data = await request('filter.php', { i: key }, { cacheKey: `ing:${key}`, maxAge: DAY });
-    return (data.meals || []).map(summary);
-  },
-};
+// The API returns null instead of an empty list when nothing is found
+function toCards(data) {
+  const meals = data.meals || [];
+  return meals.map(toCard);
+}
+
+async function search(term) {
+  const data = await callApi(`search.php?s=${encodeURIComponent(term)}`, `search:${term.toLowerCase()}`, ONE_DAY);
+  return toCards(data);
+}
+
+async function byIngredient(name) {
+  const ingredient = name.toLowerCase().replace(/\s+/g, '_'); // the API wants chicken_breast
+  const data = await callApi(`filter.php?i=${encodeURIComponent(ingredient)}`, `ing:${ingredient}`, ONE_DAY);
+  return toCards(data);
+}
+
+async function byCategory(category) {
+  const data = await callApi(`filter.php?c=${encodeURIComponent(category)}`, `cat:${category.toLowerCase()}`, ONE_DAY);
+  const cards = toCards(data);
+  for (const card of cards) card.category = category; // this API call leaves the category out
+  return cards;
+}
+
+async function byArea(area) {
+  const data = await callApi(`filter.php?a=${encodeURIComponent(area)}`, `area:${area.toLowerCase()}`, ONE_DAY);
+  const cards = toCards(data);
+  for (const card of cards) card.area = area;
+  return cards;
+}
+
+// Returns one full recipe, or null if it does not exist
+async function lookup(id) {
+  const isNumber = /^\d{1,8}$/.test(id);
+  if (!isNumber) return null;
+
+  const data = await callApi(`lookup.php?i=${id}`, `lookup:${id}`, ONE_WEEK);
+  if (!data.meals) return null;
+  return toRecipe(data.meals[0]);
+}
+
+// Not cached, because it should be a different recipe every time
+async function random() {
+  const data = await callApi('random.php');
+  return toRecipe(data.meals[0]);
+}
+
+function firstSentence(text) {
+  const sentences = text.split(/(?<=\.)\s/); // split at every space that follows a full stop
+  return sentences[0];
+}
+
+async function categories() {
+  const data = await callApi('categories.php', 'categories', ONE_WEEK);
+  return data.categories.map((category) => ({
+    name: category.strCategory,
+    slug: slugify(category.strCategory),
+    thumb: category.strCategoryThumb,
+    description: firstSentence(category.strCategoryDescription),
+  }));
+}
+
+async function areas() {
+  const data = await callApi('list.php?a=list', 'areas', ONE_WEEK);
+  const names = data.meals.map((meal) => meal.strArea);
+  return names.filter((name) => name && name !== 'Unknown');
+}
+
+module.exports = { slugify, search, byIngredient, byCategory, byArea, lookup, random, categories, areas };

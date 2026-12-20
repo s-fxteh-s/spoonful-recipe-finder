@@ -1,8 +1,5 @@
-'use strict';
-/**
- * Short kitchen sayings written for Spoonful (original text, so there are no
- * copyright or attribution problems). One is shown on the home page each day.
- */
+// The quote and the colour of the day.
+// The quotes are our own sayings, so there are no copyright problems.
 const QUOTES = [
   'A good meal starts long before the stove is lit: it starts with deciding who you are cooking for.',
   'Season a little, taste often, and let the pot tell you the rest.',
@@ -20,15 +17,30 @@ const QUOTES = [
   'Follow the recipe the first time and your instinct the next.',
 ];
 
-// Daily looks: each one sets the site's accent colour (style.css) and the picture
-// on the quote banner (views/partials/quote-art.ejs).
-const LOOK_COLOURS = { stove: '#c2410c', herb: '#3f6212', berry: '#be123c', crust: '#854d0e' };
+// Each look has a name and a main colour. The other colours are in style.css
+// and the pictures are in views/partials/quote-art.ejs.
+const LOOK_COLOURS = {
+  stove: '#c2410c',
+  herb: '#3f6212',
+  berry: '#be123c',
+  crust: '#854d0e',
+};
 const LOOKS = Object.keys(LOOK_COLOURS);
 
-const dayNumber = (now) => Math.floor(now / 86400000); // whole days since 1970 (UTC)
+const ONE_DAY = 24 * 60 * 60 * 1000;
 
-/** Same quote and look for everyone all day (UTC), then the next ones in the lists. */
-const quoteOfTheDay = (now = Date.now()) => QUOTES[dayNumber(now) % QUOTES.length];
-const lookOfTheDay = (now = Date.now()) => LOOKS[dayNumber(now) % LOOKS.length];
+// Counts the days since 1 January 1970, so the number goes up by one at midnight (UTC)
+function dayNumber(time) {
+  return Math.floor(time / ONE_DAY);
+}
+
+// % (remainder) starts again at the first quote after the last one
+function quoteOfTheDay(time = Date.now()) {
+  return QUOTES[dayNumber(time) % QUOTES.length];
+}
+
+function lookOfTheDay(time = Date.now()) {
+  return LOOKS[dayNumber(time) % LOOKS.length];
+}
 
 module.exports = { QUOTES, LOOKS, LOOK_COLOURS, quoteOfTheDay, lookOfTheDay };

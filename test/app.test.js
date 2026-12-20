@@ -49,8 +49,7 @@ test('home page is server-rendered with SEO metadata', async () => {
   assert.match(r.text, /<meta name="description"/);
   assert.match(r.text, /rel="canonical"/);
   assert.equal(r.headers.get('set-cookie'), null, 'anonymous visitors get no cookie');
-  const css = r.text.match(/href="(\/css\/style\.css\?v=[a-f0-9]{10})"/)[1]; // versioned so updates are not hidden by the cache
-  assert.equal((await client().get(css)).status, 200);
+  assert.match(r.text, /href="\/css\/style\.css"/);
   assert.match(r.headers.get('content-security-policy'), /script-src 'self'/);
 });
 
@@ -170,6 +169,7 @@ test('account deletion cascades to related tables', async () => {
     assert.equal(db.prepare(`SELECT COUNT(*) n FROM ${t} WHERE ${col} = ?`).get(id).n, 0, t);
   }
 });
+
 test('sign up from a recipe returns to that recipe, but never to another site', async () => {
   const recipe = '/recipe/52772/teriyaki-chicken-casserole';
   const c = client();
