@@ -20,7 +20,15 @@ const QUOTES = [
   'Follow the recipe the first time and your instinct the next.',
 ];
 
-/** Same quote for everyone all day (UTC), then the next one in the list. */
-const quoteOfTheDay = (now = Date.now()) => QUOTES[Math.floor(now / 86400000) % QUOTES.length];
+// Daily looks: each one sets the site's accent colour (style.css) and the picture
+// on the quote banner (views/partials/quote-art.ejs).
+const LOOK_COLOURS = { stove: '#c2410c', herb: '#3f6212', berry: '#be123c', crust: '#854d0e' };
+const LOOKS = Object.keys(LOOK_COLOURS);
 
-module.exports = { QUOTES, quoteOfTheDay };
+const dayNumber = (now) => Math.floor(now / 86400000); // whole days since 1970 (UTC)
+
+/** Same quote and look for everyone all day (UTC), then the next ones in the lists. */
+const quoteOfTheDay = (now = Date.now()) => QUOTES[dayNumber(now) % QUOTES.length];
+const lookOfTheDay = (now = Date.now()) => LOOKS[dayNumber(now) % LOOKS.length];
+
+module.exports = { QUOTES, LOOKS, LOOK_COLOURS, quoteOfTheDay, lookOfTheDay };

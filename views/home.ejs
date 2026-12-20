@@ -28,8 +28,11 @@
   <% } %>
 
   <figure class="quote">
-    <figcaption class="eyebrow">Kitchen thought of the day</figcaption>
-    <blockquote><p><%= quote %></p></blockquote>
+    <div class="quote-text">
+      <figcaption>Kitchen thought of the day</figcaption>
+      <blockquote><p><%= quote %></p></blockquote>
+    </div>
+    <%- include('partials/quote-art', { look: look }) %>
   </figure>
 
   <% if (popular.length) { %>

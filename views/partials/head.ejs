@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="look-<%= locals.look || 'stove' %>">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,7 +7,7 @@
   <meta name="description" content="<%= locals.description || 'Find, save and rate recipes from around the world.' %>">
   <% if (locals.noindex) { %><meta name="robots" content="noindex, follow"><% } else { %><meta name="robots" content="index, follow"><% } %>
   <% if (locals.canonical) { %><link rel="canonical" href="<%= siteUrl + canonical %>"><% } %>
-  <meta name="theme-color" content="#c2410c">
+  <meta name="theme-color" content="<%= locals.themeColour || '#c2410c' %>">
   <!-- Open Graph / social sharing -->
   <meta property="og:site_name" content="Spoonful">
   <meta property="og:type" content="<%= locals.ogType || 'website' %>">
@@ -17,8 +17,8 @@
   <meta property="og:image" content="<%= locals.ogImage || (locals.siteUrl || '') + '/img/og-default.svg' %>">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/css/style.css">
-  <script src="/js/app.js" defer></script>
+  <link rel="stylesheet" href="<%= asset('/css/style.css') %>">
+  <script src="<%= asset('/js/app.js') %>" defer></script>
   <%- locals.jsonLd ? `<script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, '\\u003c')}</script>` : '' %>
 </head>
 <body>

@@ -1,0 +1,20 @@
+<%# Decorative illustration for the daily quote banner; one per look (see src/quotes.js) %>
+<svg class="quote-art" viewBox="0 0 160 160" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+<% if (look === 'herb') { %>
+  <path d="M80 146C80 110 80 70 80 24"/>
+  <path d="M80 24c-13 10-13 24 0 34 13-10 13-24 0-34z"/>
+  <path d="M80 88c-4-20-20-30-42-28 2 20 18 32 42 28zM80 88c4-20 20-30 42-28-2 20-18 32-42 28z"/>
+  <path d="M80 124c-4-19-19-28-39-26 2 19 17 30 39 26zM80 124c4-19 19-28 39-26-2 19-17 30-39 26z"/>
+<% } else if (look === 'berry') { %>
+  <path d="M22 84h116c0 32-22 54-58 54S22 116 22 84z"/><path d="M58 146h44"/>
+  <path d="M132 18l-28 34"/>
+  <path d="M104 52C84 44 62 56 58 84M104 52c8 20 0 28-10 32M104 52C92 56 80 66 78 84"/>
+<% } else if (look === 'crust') { %>
+  <path d="M24 92c0-32 24-50 56-50s56 18 56 50c0 22-10 34-26 34H50c-16 0-26-12-26-34z"/>
+  <path d="M56 60c8 8 10 18 8 30M80 54c8 10 10 22 8 34M104 60c8 8 10 18 8 30"/>
+<% } else { %>
+  <g class="steam"><path d="M56 56c-9-10 9-18 0-30"/><path d="M80 50c-9-10 9-18 0-32"/><path d="M104 56c-9-10 9-18 0-30"/></g>
+  <path d="M30 82h100"/><path d="M38 82v42a14 14 0 0 0 14 14h56a14 14 0 0 0 14-14V82"/>
+  <path d="M38 98H24a8 8 0 0 1 0-16h14M122 98h14a8 8 0 0 0 0-16h-14"/><path d="M72 70a8 8 0 0 1 16 0"/>
+<% } %>
+</svg>

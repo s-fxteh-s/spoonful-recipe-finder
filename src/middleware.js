@@ -1,6 +1,7 @@
 'use strict';
 const crypto = require('node:crypto');
 const { users, shopping } = require('./db');
+const { lookOfTheDay, LOOK_COLOURS } = require('./quotes');
 
 /** Makes the current user, flash messages and helpers available to every view. */
 function locals(req, res, next) {
@@ -13,6 +14,8 @@ function locals(req, res, next) {
   res.locals.flash = req.session.flash || null;
   delete req.session.flash;
   res.locals.path = req.path;
+  res.locals.look = lookOfTheDay(); // today's accent colour, used on every page
+  res.locals.themeColour = LOOK_COLOURS[res.locals.look];
   res.locals.siteUrl = process.env.SITE_URL || process.env.RENDER_EXTERNAL_URL || `${req.protocol}://${req.get('host')}`;
   // CSRF token is created lazily, so anonymous visitors who never see a form
   // (e.g. search-engine crawlers) are not given a session.

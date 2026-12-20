@@ -5,6 +5,7 @@
  * + TheMealDB (external REST API, called only from the back-end).
  */
 const path = require('node:path');
+const fs = require('node:fs');
 const crypto = require('node:crypto');
 const express = require('express');
 const session = require('express-session');
@@ -23,6 +24,17 @@ app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 app.set('trust proxy', 1); // correct protocol / IP when deployed behind a reverse proxy
 app.disable('x-powered-by');
+
+// Static files are cached for 7 days, so their URLs carry a short hash of the content:
+// when a file changes, its URL changes and browsers fetch the new version at once.
+const assetHashes = new Map();
+app.locals.asset = (url) => {
+  if (!PROD || !assetHashes.has(url)) {
+    const file = fs.readFileSync(path.join(__dirname, 'public', url));
+    assetHashes.set(url, crypto.createHash('sha256').update(file).digest('hex').slice(0, 10));
+  }
+  return `${url}?v=${assetHashes.get(url)}`;
+};
 
 /* ---------- Security headers (CSP, HSTS, X-Frame-Options, etc.) ---------- */
 app.use(helmet({

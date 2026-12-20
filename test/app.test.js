@@ -49,6 +49,8 @@ test('home page is server-rendered with SEO metadata', async () => {
   assert.match(r.text, /<meta name="description"/);
   assert.match(r.text, /rel="canonical"/);
   assert.equal(r.headers.get('set-cookie'), null, 'anonymous visitors get no cookie');
+  const css = r.text.match(/href="(\/css\/style\.css\?v=[a-f0-9]{10})"/)[1]; // versioned so updates are not hidden by the cache
+  assert.equal((await client().get(css)).status, 200);
   assert.match(r.headers.get('content-security-policy'), /script-src 'self'/);
 });
 
@@ -186,12 +188,16 @@ test('sign up from a recipe returns to that recipe, but never to another site', 
 });
 
 test('home page shows one quote per day', async () => {
-  const { QUOTES, quoteOfTheDay } = require('../src/quotes');
+  const { QUOTES, LOOKS, quoteOfTheDay, lookOfTheDay } = require('../src/quotes');
   const day = 86400000;
   assert.equal(quoteOfTheDay(0), quoteOfTheDay(day - 1));
   assert.notEqual(quoteOfTheDay(0), quoteOfTheDay(day));
   const html = (await client().get('/')).text;
   assert.ok(QUOTES.some((q) => html.includes(q)));
+  assert.deepEqual([0, 1, 2, 3].map((d) => lookOfTheDay(d * day)), LOOKS, 'the look changes daily too');
+  for (const page of [html, (await client().get('/about')).text]) {
+    assert.ok(page.includes(`<html lang="en" class="look-${lookOfTheDay()}">`), 'every page uses the look of the day');
+  }
 });
 
 test('a stale cached copy is served when the recipe API returns an error', async () => {

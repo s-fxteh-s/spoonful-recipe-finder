@@ -24,6 +24,18 @@
     --ok: #86efac; --ok-bg: #12301d; --err: #fca5a5; --err-bg: #3b1414; --info: #93c5fd; --info-bg: #142540;
   }
 }
+/* ---------- Daily looks ----------
+   The server puts today's look on <html> (see src/quotes.js). Only the accent colour changes;
+   text, backgrounds and success/error colours stay the same. All pass WCAG AA (4.5:1). */
+:root       { --q1: #c2410c; --q2: #9a3412; --q3: #7c2d12; --q-art: #fed7aa; }
+.look-herb  { --brand: #3f6212; --brand-dark: #365314; --brand-soft: #f3f9e6; --q1: #3f6212; --q2: #365314; --q3: #1a2e05; --q-art: #d9f99d; }
+.look-berry { --brand: #be123c; --brand-dark: #9f1239; --brand-soft: #fff0f3; --q1: #be123c; --q2: #9f1239; --q3: #701a3a; --q-art: #fecdd3; }
+.look-crust { --brand: #854d0e; --brand-dark: #713f12; --brand-soft: #fdf6dc; --q1: #a16207; --q2: #854d0e; --q3: #5a3410; --q-art: #fef08a; }
+@media (prefers-color-scheme: dark) {
+  .look-herb  { --brand: #a3e635; --brand-dark: #bef264; --brand-soft: #1c2410; }
+  .look-berry { --brand: #fb7185; --brand-dark: #fda4af; --brand-soft: #2c1219; }
+  .look-crust { --brand: #eab308; --brand-dark: #fde047; --brand-soft: #271e0b; }
+}
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; font-family: var(--font); font-size: 1rem; line-height: 1.6; color: var(--ink); background: var(--bg); }
@@ -137,8 +149,8 @@ a.chip:hover { border-color: var(--brand); color: var(--brand); }
 .card-meta { margin: 0 .9rem .9rem; font-size: .85rem; color: var(--ink-2); }
 .fav-form { position: absolute; top: .5rem; right: .5rem; z-index: 2; }
 .fav-btn { width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgb(255 255 255 / .92); display: grid; place-items: center; cursor: pointer; box-shadow: var(--shadow); }
-.fav-btn svg { fill: none; stroke: #c2410c; stroke-width: 2; transition: fill .15s, transform .15s; }
-.fav-btn[aria-pressed=true] svg { fill: #c2410c; }
+.fav-btn svg { fill: none; stroke: var(--q1); stroke-width: 2; transition: fill .15s, transform .15s; }
+.fav-btn[aria-pressed=true] svg { fill: var(--q1); }
 .fav-btn:hover svg { transform: scale(1.12); }
 
 .cat-grid { list-style: none; padding: 0; display: grid; gap: .75rem; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
@@ -233,6 +245,19 @@ progress { width: 100%; max-width: 420px; height: 10px; accent-color: var(--bran
 .shop-check[aria-checked=true] .txt { text-decoration: line-through; color: var(--ink-2); }
 
 /* ---------- Quote of the day ---------- */
-.quote { margin: 2rem 0 0; padding: 1.5rem 1.25rem; background: var(--brand-soft); border-left: 4px solid var(--brand); border-radius: var(--radius); }
-.quote blockquote { margin: .5rem 0 0; }
-.quote blockquote p { margin: 0; font-family: var(--serif); font-size: clamp(1.2rem, 1rem + 1vw, 1.6rem); line-height: 1.4; }
+/* Fixed colours (not theme variables) so white text keeps AA contrast in light and dark mode */
+.quote { position: relative; overflow: hidden; display: grid; gap: 1.5rem; align-items: center; margin: 2.5rem 0; padding: 2.25rem 1.5rem; border-radius: 20px; color: #fff; background: linear-gradient(120deg, var(--q1), var(--q2) 55%, var(--q3)); box-shadow: 0 14px 34px rgb(0 0 0 / .22); }
+.quote::before { content: "\201C"; position: absolute; top: -.12em; left: .06em; font: 700 15rem/1 Georgia, serif; color: rgb(255 255 255 / .1); pointer-events: none; }
+.quote-text { position: relative; }
+.quote figcaption { display: inline-block; padding: .3rem .85rem; border-radius: 999px; background: #fff; color: var(--q2); font-size: .8rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.quote blockquote { margin: 1rem 0 0; }
+.quote blockquote p { margin: 0; max-width: 24ch; font-family: var(--serif); font-style: italic; font-weight: 700; font-size: clamp(1.7rem, 1.2rem + 2.4vw, 2.75rem); line-height: 1.25; text-wrap: balance; }
+.quote-art { width: 110px; justify-self: end; color: var(--q-art); }
+.steam path { animation: steam 3s ease-in-out infinite; }
+.steam path:nth-child(2) { animation-delay: .5s; } .steam path:nth-child(3) { animation-delay: 1s; }
+@keyframes steam { 0%, 100% { opacity: .35; transform: translateY(4px); } 50% { opacity: 1; transform: translateY(-4px); } }
+@media (min-width: 640px) {
+  .quote { grid-template-columns: 1fr auto; padding: 3rem; }
+  .quote blockquote p { max-width: 30ch; }
+  .quote-art { width: 190px; }
+}
