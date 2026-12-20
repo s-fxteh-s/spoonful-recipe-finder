@@ -54,7 +54,10 @@ test('home page is server-rendered with SEO metadata', async () => {
 
 test('robots.txt and sitemap.xml', async () => {
   const c = client();
-  assert.match((await c.get('/robots.txt')).text, /Disallow: \/cookbook/);
+  const robots = (await c.get('/robots.txt')).text;
+  assert.match(robots, /Disallow: \/cookbook/);
+  assert.doesNotMatch(robots, /Disallow: \/search/, 'search pages must be crawlable so their noindex tag is seen');
+  assert.match((await c.get('/search')).text, /content="noindex, follow"/);
   const s = await c.get('/sitemap.xml');
   assert.match(s.headers.get('content-type'), /xml/);
   assert.match(s.text, /<loc>.*\/category\//);
@@ -164,4 +167,41 @@ test('account deletion cascades to related tables', async () => {
     const col = t === 'users' ? 'id' : 'user_id';
     assert.equal(db.prepare(`SELECT COUNT(*) n FROM ${t} WHERE ${col} = ?`).get(id).n, 0, t);
   }
+});
+test('sign up from a recipe returns to that recipe, but never to another site', async () => {
+  const recipe = '/recipe/52772/teriyaki-chicken-casserole';
+  const c = client();
+  assert.ok((await c.get(recipe)).text.includes(`/register?next=${encodeURIComponent(recipe)}`));
+  const page = await c.get(`/register?next=${encodeURIComponent(recipe)}`);
+  assert.match(page.text, /take you back to your recipe/);
+  const _csrf = page.text.match(/name="_csrf" value="([a-f0-9]+)"/)[1];
+  const r = await c.post('/register', { form: { ...user, _csrf, username: 'returner', email: 'returner@example.com' } });
+  assert.equal(r.location, recipe);
+
+  for (const bad of ['https://evil.example', '//evil.example', '/recipe/1/x//evil.example']) {
+    const d = client(); const token = await d.token(`/login?next=${encodeURIComponent(bad)}`);
+    const l = await d.post('/login', { form: { _csrf: token, login: 'returner', password: user.password } });
+    assert.equal(l.location, '/cookbook');
+  }
+});
+
+test('home page shows one quote per day', async () => {
+  const { QUOTES, quoteOfTheDay } = require('../src/quotes');
+  const day = 86400000;
+  assert.equal(quoteOfTheDay(0), quoteOfTheDay(day - 1));
+  assert.notEqual(quoteOfTheDay(0), quoteOfTheDay(day));
+  const html = (await client().get('/')).text;
+  assert.ok(QUOTES.some((q) => html.includes(q)));
+});
+
+test('a stale cached copy is served when the recipe API returns an error', async () => {
+  const api = require('../src/mealdb');
+  db.prepare('INSERT INTO api_cache (cache_key, payload, fetched_at) VALUES (?, ?, 0)')
+    .run('search:stale-test', JSON.stringify({ meals: [{ idMeal: '1', strMeal: 'Old Soup' }] }));
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response('down', { status: 500 });
+  try {
+    assert.equal((await api.search('stale-test'))[0].name, 'Old Soup');
+    await assert.rejects(api.search('never-cached'), { status: 503 });
+  } finally { globalThis.fetch = realFetch; }
 });

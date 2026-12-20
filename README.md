@@ -23,7 +23,7 @@ For production set `NODE_ENV=production`, `SESSION_SECRET` and `SITE_URL` (see `
 npm test
 ```
 
-12 integration tests (Node's built-in test runner) covering SEO output, CSRF, validation,
+15 integration tests (Node's built-in test runner) covering SEO output, CSRF, validation,
 bcrypt hashing, login/sessions, access control, favourites, XSS escaping, the shopping list
 (including an IDOR attempt) and cascade deletion. Requires internet access for TheMealDB.
 

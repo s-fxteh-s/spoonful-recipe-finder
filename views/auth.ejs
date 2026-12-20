@@ -3,6 +3,7 @@
   <div class="panel auth">
     <h1><%= mode === 'login' ? 'Welcome back' : 'Create your cookbook' %></h1>
     <p class="muted"><%= mode === 'login' ? 'Log in to see your saved recipes.' : 'Free account. Save recipes, rate them and keep notes.' %></p>
+    <% if (locals.returnsToRecipe) { %><p class="flash flash-info"><%= mode === 'login' ? 'Log in' : 'Sign up' %> and we’ll take you back to your recipe so you can save it.</p><% } %>
     <% if (errors.length) { %>
       <div class="flash flash-error" role="alert" id="form-errors">
         <ul><% errors.forEach(function (e) { %><li><%= e %></li><% }) %></ul>

@@ -2,6 +2,7 @@
 const express = require('express');
 const api = require('../mealdb');
 const { favourites, history, shopping } = require('../db');
+const { quoteOfTheDay } = require('../quotes');
 
 const router = express.Router();
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
@@ -15,7 +16,7 @@ router.get('/', wrap(async (req, res) => {
     title: 'Spoonful – Find recipes from around the world',
     description: 'Search thousands of recipes by name, ingredient, category or cuisine. Save favourites, rate them and keep cooking notes in your personal cookbook.',
     canonical: '/',
-    categories, areas, featured,
+    categories, areas, featured, quote: quoteOfTheDay(),
     popular: favourites.popular(6),
     recent: req.user ? history.recent(req.user.id) : [],
     favIds: favIds(req),

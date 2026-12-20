@@ -22,17 +22,17 @@ async function request(endpoint, params = {}, { cacheKey, maxAge = DAY } = {}) {
   const url = new URL(`${BASE}/${endpoint}`);
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
 
-  let res;
+  let data;
   try {
-    res = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS), headers: { Accept: 'application/json' } });
+    const res = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS), headers: { Accept: 'application/json' } });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    data = await res.json();
   } catch (err) {
-    // Network failure: fall back to a stale cached copy if we have one
+    // Timeout, network failure, HTTP error or invalid JSON: use a stale cached copy if we have one
     const stale = cacheKey && cache.get(cacheKey, Infinity);
     if (stale) return stale;
     throw new ApiError('The recipe service is not responding right now. Please try again shortly.', 503);
   }
-  if (!res.ok) throw new ApiError(`Recipe service returned HTTP ${res.status}`, 502);
-  const data = await res.json();
   if (cacheKey) cache.set(cacheKey, data);
   return data;
 }

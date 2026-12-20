@@ -20,7 +20,7 @@
             <button type="submit" class="btn" aria-pressed="<%= !!fav %>"><%= fav ? '♥ Saved to cookbook' : '♡ Save to cookbook' %></button>
           </form>
         <% } else { %>
-          <a class="btn" href="/login">Log in to save</a>
+          <a class="btn" href="/register?next=<%= encodeURIComponent(canonical) %>" rel="nofollow" aria-describedby="save-why">Sign up free to save</a>
         <% } %>
         <% if (currentUser) { %>
           <form method="post" action="/shopping/recipe/<%= meal.id %>" class="inline">
@@ -32,6 +32,9 @@
         <% if (meal.youtube) { %><a class="btn btn-ghost" href="<%= meal.youtube %>" target="_blank" rel="noopener">Watch video<span class="sr-only"> (opens YouTube in a new tab)</span></a><% } %>
         <button type="button" class="btn btn-ghost" data-print hidden>Print</button>
       </div>
+      <% if (!currentUser) { %>
+        <p class="hint" id="save-why">An account keeps your saved recipes, ratings and notes private to you. We’ll bring you straight back to this recipe. Already have one? <a href="/login?next=<%= encodeURIComponent(canonical) %>" rel="nofollow">Log in</a></p>
+      <% } %>
 
       <% if (fav) { %>
         <form method="post" action="/cookbook/<%= meal.id %>/notes" class="notes-form">

@@ -7,10 +7,12 @@ const router = express.Router();
 const base = (req) => process.env.SITE_URL || process.env.RENDER_EXTERNAL_URL || `${req.protocol}://${req.get('host')}`;
 const esc = (s) => String(s).replace(/[<>&'"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' }[c]));
 
+// Search, login and register pages are NOT blocked here: they send a "noindex" meta tag,
+// and a crawler can only see that tag if it is allowed to fetch the page.
 router.get('/robots.txt', (req, res) => {
   res.type('text/plain').send([
     'User-agent: *', 'Allow: /',
-    'Disallow: /cookbook', 'Disallow: /login', 'Disallow: /register', 'Disallow: /search',
+    'Disallow: /cookbook', 'Disallow: /shopping', 'Disallow: /api/', 'Disallow: /random',
     `Sitemap: ${base(req)}/sitemap.xml`, '',
   ].join('\n'));
 });

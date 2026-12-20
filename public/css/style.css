@@ -231,3 +231,8 @@ progress { width: 100%; max-width: 420px; height: 10px; accent-color: var(--bran
 .shop-check[aria-checked=true] .box { background: var(--brand); }
 .shop-check[aria-checked=true] .box::after { content: "✓"; color: #fff; font-size: .8rem; font-weight: 700; }
 .shop-check[aria-checked=true] .txt { text-decoration: line-through; color: var(--ink-2); }
+
+/* ---------- Quote of the day ---------- */
+.quote { margin: 2rem 0 0; padding: 1.5rem 1.25rem; background: var(--brand-soft); border-left: 4px solid var(--brand); border-radius: var(--radius); }
+.quote blockquote { margin: .5rem 0 0; }
+.quote blockquote p { margin: 0; font-family: var(--serif); font-size: clamp(1.2rem, 1rem + 1vw, 1.6rem); line-height: 1.4; }

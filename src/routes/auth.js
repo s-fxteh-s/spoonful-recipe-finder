@@ -32,8 +32,15 @@ function validateRegistration({ username = '', email = '', password = '', confir
   return errors;
 }
 
+/**
+ * "Sign up to save" links pass ?next=/recipe/... so new users return to the recipe
+ * they wanted. Only recipe paths are accepted, which rules out open redirects.
+ */
+const RECIPE_PATH = /^\/recipe\/\d{1,8}\/[a-z0-9-]*$/;
+const isRecipePath = (url) => typeof url === 'string' && RECIPE_PATH.test(url);
+
 const renderAuth = (res, mode, extra = {}) => res.render('auth', {
-  mode, values: {}, errors: [], noindex: true,
+  mode, values: {}, errors: [], noindex: true, returnsToRecipe: isRecipePath(res.req.session.returnTo),
   title: mode === 'login' ? 'Log in – Spoonful' : 'Create an account – Spoonful',
   description: mode === 'login' ? 'Log in to your Spoonful cookbook.' : 'Create a free Spoonful account to save recipes.',
   ...extra,
@@ -50,8 +57,14 @@ function startSession(req, userId, cb) {
   });
 }
 
-router.get('/register', (req, res) => (req.user ? res.redirect('/cookbook') : renderAuth(res, 'register')));
-router.get('/login', (req, res) => (req.user ? res.redirect('/cookbook') : renderAuth(res, 'login')));
+const showAuth = (mode) => (req, res) => {
+  const next = isRecipePath(req.query.next) ? req.query.next : null;
+  if (req.user) return res.redirect(next || '/cookbook');
+  if (next) req.session.returnTo = next;
+  renderAuth(res, mode);
+};
+router.get('/register', showAuth('register'));
+router.get('/login', showAuth('login'));
 
 router.post('/register', authLimiter, async (req, res, next) => {
   try {
